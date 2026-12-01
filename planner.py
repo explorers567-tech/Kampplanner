@@ -18,16 +18,6 @@ from collections import Counter, defaultdict
 
 # Rolcodes die voor het tellen als hetzelfde gelden
 GELIJK = {"K": {"K", "K*"}, "K*": {"K", "K*"}}
-ROLGROEPEN = {
-    "TW": "TOILET",
-    "TB": "TOILET",
-    "TV": "TOILET",
-    "TS": "TOILET",
-}
-
-MAX_PER_GROEP = {
-    "TOILET": 2
-}
 
 def _groep(code):
     return "K" if code in ("K", "K*") else code
@@ -49,7 +39,6 @@ def maak_planning(d):
 
     teller = Counter()                   # (persoon, rolgroep) -> aantal, voor eerlijk verdelen
     totaal = Counter()                   # persoon -> aantal taken
-    groep_teller = Counter()
 
     for (sid, pid), code in bezet.items():
         if code not in ("#", "?"):
@@ -79,19 +68,6 @@ def maak_planning(d):
             return True
 
         return code in rollen
-
-    def mag_nog(pid, code):
-        groep = ROLGROEPEN.get(code)
-
-        if not groep:
-            return True
-
-        limiet = MAX_PER_GROEP.get(groep)
-
-        if limiet is None:
-            return True
-
-        return groep_teller[(pid, groep)] < limiet
 
     beperkt = set(d.get("max_een", ()))              # rolcodes waarvoor een maximum geldt (de wc's)
     max_aantal = max(1, int(d.get("max_klus_aantal", 1)))
@@ -222,10 +198,11 @@ def maak_planning(d):
 
         sleutel = lambda p: (teller[(p, _groep(code))], totaal[p], _lot(sid, p), naam[p])
         vrij = [p for p in naam if is_vrij(sid, p)]
-        toegestaan = [p for p in vrij if mag(p, code) and mag_nog(p, code)]
-        begrensd = [p for p in vrij if p not in toegestaan
-                    and status_van(p, slot) in ("ja", "misschien")]
-
+        beschikbaar = [p for p in vrij if status_van(p, slot) in ("ja", "misschien")]
+        niet_rol = [p for p in beschikbaar if not mag_rol(p, code)]
+        toegestaan = [p for p in vrij if mag_rol(p, code) and mag(p, code)]
+        begrensd = [p for p in beschikbaar if mag_rol(p, code) and not mag(p, code)]
+        
         ja = sorted([p for p in toegestaan if status_van(p, slot) == "ja"], key=sleutel)[:nodig]
         for p in ja:
             toewijzen(sid, p, code, f"nodig: {b['aantal']}x {code}")
@@ -246,7 +223,9 @@ def maak_planning(d):
             melding("tekort", f"{omschrijf(slot)}: {code} heeft {b['aantal'] - nodig} van "
                               f"{b['aantal']} personen ({len(nee)} niet aanwezig, "
                               f"{len(zonder)} nog niet ingevuld{extra}).")
-            
+            if niet_rol:
+                extra += f", {len(niet_rol)} doen deze taak niet"
+                            
     toewijzingen = sorted(nieuw.values(),
                           key=lambda t: (t["slot"]["volgorde"], t["reden"], t["naam"]))
     meldingen.sort(key=lambda m: (m["niveau"] != "tekort", m["tekst"]))
