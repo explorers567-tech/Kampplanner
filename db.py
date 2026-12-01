@@ -251,8 +251,8 @@ def haal_planner_data():
             "max_een": max_een, 
             "max_klus_aantal": haal_max_klus_aantal(),
             "dagdelen": haal_dagdelen(),
-            "persoon_rollen": dict(persoon_rollen),
-            "rollen_ingesteld": dict(rollen_ingesteld)}
+            "persoon_rollen": dict(persoon_rollen)}
+            # "rollen_ingesteld": rollen_ingesteld} 01-12 door Copilot uitgefilterd
 
 def sla_beschikbaarheid_op(person_id, invoer):
     """invoer = lijst van (dag, dagdeel, status); lege status wist de keuze."""
