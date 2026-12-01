@@ -235,7 +235,9 @@ def haal_planner_data():
                     "SELECT slot_id, person_id, role_id FROM assignments "
                     "WHERE bron IS NULL OR bron != 'auto'")}
     max_een = {r["code"] for r in con.execute("SELECT code FROM roles WHERE max_een = 1")}
+    rollen_ingesteld = {r["id"] for r in con.execute("SELECT id FROM persons WHERE rollen_ingesteld = 1")}
     con.close()
+
     return {"slots": slots, 
             "personen": personen, 
             "status": status,
@@ -249,7 +251,8 @@ def haal_planner_data():
             "max_een": max_een, 
             "max_klus_aantal": haal_max_klus_aantal(),
             "dagdelen": haal_dagdelen(),
-            "persoon_rollen": dict(persoon_rollen)}
+            "persoon_rollen": dict(persoon_rollen),
+            "rollen_ingesteld": dict(rollen_ingesteld)}
 
 def sla_beschikbaarheid_op(person_id, invoer):
     """invoer = lijst van (dag, dagdeel, status); lege status wist de keuze."""
@@ -302,24 +305,22 @@ def haal_persoon_rollen(person_id):
     return [r["role_code"] for r in rows]
 
 def sla_persoon_rollen_op(person_id, rollen):
-    print("OPSLAAN:", person_id, rollen)
-    
+    """Vervangt de taken die deze persoon mag doen. Ook een lege lijst wordt onthouden:
+    dan is de persoon 'ingesteld' en mag niets, in plaats van 'nog niet ingesteld' (mag alles)."""
     con = verbind()
+    try:
+        con.execute("DELETE FROM person_roles WHERE person_id = ?", (person_id,))
+        for rol in rollen:
+            con.execute("INSERT OR IGNORE INTO person_roles (person_id, role_code) VALUES (?, ?)",
+                        (person_id, rol))
+        con.execute("UPDATE persons SET rollen_ingesteld = 1 WHERE id = ?", (person_id,))
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
 
-    con.execute(
-        "DELETE FROM person_roles WHERE person_id = ?",
-        (person_id,)
-    )
-
-    for rol in rollen:
-        con.execute("""
-            INSERT INTO person_roles
-            (person_id, role_code)
-            VALUES (?, ?)
-        """, (person_id, rol))
-
-    con.commit()
-    con.close()
 
 # ---------- uploads ----------
 
@@ -1274,5 +1275,21 @@ def zet_max_klus_aantal(aantal):
         con.execute("""INSERT INTO instellingen (sleutel, waarde) VALUES ('max_klus_aantal', ?)
                        ON CONFLICT(sleutel) DO UPDATE SET waarde = excluded.waarde""", (str(int(aantal)),))
         con.commit()
+    finally:
+        con.close()
+
+def migreer_7():
+    """Onthoudt per persoon of de taken zijn ingesteld. Wie nog nooit is ingesteld, mag alles."""
+    con = verbind()
+    try:
+        kolommen = [k[1] for k in con.execute("PRAGMA table_info(persons)")]
+        if "rollen_ingesteld" not in kolommen:
+            con.execute("ALTER TABLE persons ADD COLUMN rollen_ingesteld INTEGER NOT NULL DEFAULT 0")
+            con.execute("""UPDATE persons SET rollen_ingesteld = 1
+                           WHERE id IN (SELECT DISTINCT person_id FROM person_roles)""")
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
     finally:
         con.close()

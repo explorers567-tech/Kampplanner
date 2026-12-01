@@ -22,11 +22,12 @@ APP_VERSIE = "2026-11-26-V01"
 app = Flask(__name__)
 
 try:
-    db.zorg_voor_database()
     db.migreer_5()
     db.migreer_6()
+    db.migreer_7()
 except Exception as fout:
     print("Migratie mislukt:", fout)
+
 # TEST update invloed 26-11
 # Geheime sleutel: eenmalig aangemaakt en bewaard in een bestand naast app.py
 sleutel_pad = os.path.join(app.root_path, "secret_key.txt")
