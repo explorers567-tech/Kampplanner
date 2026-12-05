@@ -469,7 +469,8 @@ def admin_activiteit(org_id):
 @app.route("/admin/activiteiten/<int:org_id>/upload", methods=["POST"])
 @admin_vereist
 def admin_activiteit_upload(org_id):
-
+    print("ACTIVITEIT UPLOAD WERKT")
+    
     bestand = request.files.get("document")
 
     if not bestand or not bestand.filename:
