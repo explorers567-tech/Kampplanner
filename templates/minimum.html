@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block inhoud %}
+<h1 class="h3">Minimaal aantal leiding per speltak</h1>
+<p class="text-muted">Vul per slot in hoeveel leiding van een speltak er minimaal bij moet zijn. Leeg of 0 betekent:
+   geen eis. De ingedeelde leiding krijgt de rolcode die je rechts kiest (bijvoorbeeld K bij naar bed brengen, L bij
+   een spel). Leiding die al met die rolcode in het schema staat, telt mee. Het standaardaantal van de speltak
+   staat ingevuld waar de oude regels voor slapen en opstaan al bestonden.
+   <a href="{{ url_for('admin') }}">← terug naar beheer</a></p>
+
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Tijd</th><th>Activiteit</th>
+          {% for sp in speltakken %}<th class="text-center">{{ sp["naam"] }}</th>{% endfor %}
+          <th>Rolcode</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set ns = namespace(dag=None) %}
+        {% for s in slots %}
+          {% if s["dag"] != ns.dag %}
+            {% set ns.dag = s["dag"] %}
+            <tr class="table-success"><td colspan="{{ speltakken|length + 3 }}"><strong>{{ s["dag"] }}</strong></td></tr>
+          {% endif %}
+          <tr {% if codes.get(s["id"]) %}class="table-warning"{% endif %}>
+            <td>{{ s["start"] }}</td>
+            <td>{{ s["titel"]|trim }}</td>
+            {% for sp in speltakken %}
+              <td class="text-center">
+                <input class="form-control form-control-sm text-center" type="number" min="0" max="20"
+                       style="width: 4.5rem; margin: auto" name="min_{{ s['id'] }}_{{ sp['id'] }}"
+                       value="{{ aantallen.get((s['id'], sp['id']), '') }}">
+              </td>
+            {% endfor %}
+            <td style="min-width: 11rem">
+              <select class="form-select form-select-sm" name="code_{{ s['id'] }}">
+                <option value="">— kies —</option>
+                {% for code, omschrijving in opties.items() %}
+                  <option value="{{ code }}" {% if codes.get(s["id"]) == code %}selected{% endif %}>{{ code }} – {{ omschrijving }}</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <button class="btn btn-success" type="submit">Opslaan</button>
+</form>
+{% endblock %}

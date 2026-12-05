@@ -227,7 +227,7 @@ def haal_planner_data():
     org_leden = defaultdict(list)
     for r in con.execute("SELECT organisatie_id, person_id FROM persoon_organisatie ORDER BY person_id"):
         org_leden[r["organisatie_id"]].append(r["person_id"])
-    eisen = [dict(r) for r in con.execute("SELECT slot_id, speltak_id, rol_code FROM slot_eisen")]
+    eisen = [dict(r) for r in con.execute("SELECT slot_id, speltak_id, rol_code, aantal FROM slot_eisen")]
     behoeften = [dict(r) for r in con.execute(
         "SELECT slot_id, rol_code, aantal FROM slot_behoefte ORDER BY slot_id, rol_code")]
     bestaand = {(r["slot_id"], r["person_id"]): r["role_id"]
@@ -235,7 +235,14 @@ def haal_planner_data():
                     "SELECT slot_id, person_id, role_id FROM assignments "
                     "WHERE bron IS NULL OR bron != 'auto'")}
     max_een = {r["code"] for r in con.execute("SELECT code FROM roles WHERE max_een = 1")}
-    rollen_ingesteld = {r["id"] for r in con.execute("SELECT id FROM persons WHERE rollen_ingesteld = 1")}
+    # rollen_ingesteld = {r["id"] for r in con.execute("SELECT id FROM persons WHERE rollen_ingesteld = 1")}
+    subcommissies = {r["id"]: {"naam": r["naam"], "rol_code": r["rol_code"]}
+                     for r in con.execute("SELECT id, naam, rol_code FROM subcommissies")}
+    sub_leden = defaultdict(list)
+    for r in con.execute("SELECT subcommissie_id, person_id FROM persoon_subcommissie ORDER BY person_id"):
+        sub_leden[r["subcommissie_id"]].append(r["person_id"])
+    slot_subs = [{"slot_id": r["slot_id"], "sub_id": r["subcommissie_id"]}
+                 for r in con.execute("SELECT slot_id, subcommissie_id FROM slot_subcommissie")]
     con.close()
 
     return {"slots": slots, 
@@ -251,8 +258,11 @@ def haal_planner_data():
             "max_een": max_een, 
             "max_klus_aantal": haal_max_klus_aantal(),
             "dagdelen": haal_dagdelen(),
-            "persoon_rollen": dict(persoon_rollen)}
+            "persoon_rollen": dict(persoon_rollen),
             # "rollen_ingesteld": rollen_ingesteld} 01-12 door Copilot uitgefilterd
+            "subcommissies": subcommissies, 
+            "sub_leden": dict(sub_leden), 
+            "slot_subs": slot_subs}
 
 def sla_beschikbaarheid_op(person_id, invoer):
     """invoer = lijst van (dag, dagdeel, status); lege status wist de keuze."""
@@ -433,7 +443,7 @@ def verwijder_persoon(person_id):
         bestanden = [r["opslag_naam"] for r in con.execute(
             "SELECT opslag_naam FROM uploads WHERE person_id = ?", (person_id,))]
         for tabel in ("aanwezigheid", "persoon_organisatie", "persoon_speltak",
-                      "availability", "uploads", "assignments"):
+                      "availability", "uploads", "assignments","persoon_subcommissie"):
             con.execute(f"DELETE FROM {tabel} WHERE person_id = ?", (person_id,))
         con.execute("DELETE FROM persons WHERE id = ?", (person_id,))
         con.commit()
@@ -1060,7 +1070,7 @@ def verwijder_slot(slot_id):
     """Verwijdert het slot met alles wat eraan hangt (toewijzingen, koppelingen, regels)."""
     con = verbind()
     try:
-        for tabel in ("assignments", "organisatie_slots", "slot_eisen", "slot_behoefte"):
+        for tabel in ("assignments", "organisatie_slots", "slot_eisen", "slot_behoefte","slot_subcommissie"):
             con.execute(f"DELETE FROM {tabel} WHERE slot_id = ?", (slot_id,))
         if _tabel_bestaat(con, "availability"):
             con.execute("DELETE FROM availability WHERE slot_id = ?", (slot_id,))
@@ -1287,6 +1297,174 @@ def migreer_7():
             con.execute("ALTER TABLE persons ADD COLUMN rollen_ingesteld INTEGER NOT NULL DEFAULT 0")
             con.execute("""UPDATE persons SET rollen_ingesteld = 1
                            WHERE id IN (SELECT DISTINCT person_id FROM person_roles)""")
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+def migreer_8():
+    """Subcommissies, vrijplannen per slot en een eigen minimum per speltak per slot."""
+    con = verbind()
+    try:
+        bestond = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='subcommissies'").fetchone()
+        con.execute("""CREATE TABLE IF NOT EXISTS subcommissies (
+            id       INTEGER PRIMARY KEY AUTOINCREMENT,
+            naam     TEXT NOT NULL UNIQUE,
+            rol_code TEXT NOT NULL)""")
+        con.execute("""CREATE TABLE IF NOT EXISTS persoon_subcommissie (
+            person_id       INTEGER NOT NULL REFERENCES persons(id),
+            subcommissie_id INTEGER NOT NULL REFERENCES subcommissies(id),
+            PRIMARY KEY (person_id, subcommissie_id))""")
+        con.execute("""CREATE TABLE IF NOT EXISTS slot_subcommissie (
+            slot_id         INTEGER NOT NULL REFERENCES slots(id),
+            subcommissie_id INTEGER NOT NULL REFERENCES subcommissies(id),
+            PRIMARY KEY (slot_id, subcommissie_id))""")
+        kolommen = [k[1] for k in con.execute("PRAGMA table_info(slot_eisen)")]
+        if "aantal" not in kolommen:
+            con.execute("ALTER TABLE slot_eisen ADD COLUMN aantal INTEGER")
+        if not bestond and con.execute("SELECT 1 FROM roles WHERE code = 'XX'").fetchone():
+            con.execute("INSERT INTO subcommissies (naam, rol_code) VALUES ('Catering', 'XX')")
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+# ---------- subcommissies ----------
+
+def naam_van_activiteit(org_id):
+    con = verbind()
+    r = con.execute("SELECT naam FROM organisaties WHERE id = ?", (org_id,)).fetchone()
+    con.close()
+    return r["naam"] if r else None
+
+
+def haal_subcommissies():
+    """Alle subcommissies (met hun leden als verzameling id's) en alle personen."""
+    con = verbind()
+    subs = con.execute("SELECT id, naam, rol_code FROM subcommissies ORDER BY naam").fetchall()
+    leden = defaultdict(set)
+    for r in con.execute("SELECT subcommissie_id, person_id FROM persoon_subcommissie"):
+        leden[r["subcommissie_id"]].add(r["person_id"])
+    personen = con.execute("SELECT id, naam FROM persons ORDER BY naam").fetchall()
+    con.close()
+    return [{**dict(s), "leden": leden.get(s["id"], set())} for s in subs], personen
+
+
+def maak_subcommissie(naam, rol_code):
+    con = verbind()
+    try:
+        con.execute("INSERT INTO subcommissies (naam, rol_code) VALUES (?, ?)", (naam, rol_code))
+        con.commit()
+    except sqlite3.IntegrityError:
+        con.rollback()
+        raise ValueError("Er bestaat al een subcommissie met deze naam.")
+    finally:
+        con.close()
+
+
+def sla_subcommissie_op(sub_id, naam, rol_code, person_ids):
+    con = verbind()
+    try:
+        con.execute("UPDATE subcommissies SET naam = ?, rol_code = ? WHERE id = ?",
+                    (naam, rol_code, sub_id))
+        con.execute("DELETE FROM persoon_subcommissie WHERE subcommissie_id = ?", (sub_id,))
+        for pid in person_ids:
+            con.execute("INSERT OR IGNORE INTO persoon_subcommissie (person_id, subcommissie_id) "
+                        "VALUES (?, ?)", (pid, sub_id))
+        con.commit()
+    except sqlite3.IntegrityError:
+        con.rollback()
+        raise ValueError("Er bestaat al een subcommissie met deze naam.")
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+def verwijder_subcommissie(sub_id):
+    con = verbind()
+    try:
+        con.execute("DELETE FROM persoon_subcommissie WHERE subcommissie_id = ?", (sub_id,))
+        con.execute("DELETE FROM slot_subcommissie WHERE subcommissie_id = ?", (sub_id,))
+        con.execute("DELETE FROM subcommissies WHERE id = ?", (sub_id,))
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+def haal_vrijplannen(activiteit_id=None):
+    """Slots (alle, of die van één activiteit) met de subcommissies die erbij zijn aangevinkt."""
+    con = verbind()
+    if activiteit_id is None:
+        slots = con.execute("SELECT id, dag, start, titel FROM slots ORDER BY volgorde").fetchall()
+    else:
+        slots = con.execute("""
+            SELECT s.id, s.dag, s.start, s.titel
+            FROM organisatie_slots os JOIN slots s ON s.id = os.slot_id
+            WHERE os.organisatie_id = ? ORDER BY s.volgorde""", (activiteit_id,)).fetchall()
+    gekozen = defaultdict(set)
+    for r in con.execute("SELECT slot_id, subcommissie_id FROM slot_subcommissie"):
+        gekozen[r["slot_id"]].add(r["subcommissie_id"])
+    subs = con.execute("SELECT id, naam, rol_code FROM subcommissies ORDER BY naam").fetchall()
+    con.close()
+    return [{**dict(s), "subs": gekozen.get(s["id"], set())} for s in slots], subs
+
+
+def sla_vrijplannen_op(keuzes):
+    """keuzes = {slot_id: [subcommissie_id, ...]}, alleen voor de slots die op de pagina stonden."""
+    con = verbind()
+    try:
+        for slot_id, ids in keuzes.items():
+            con.execute("DELETE FROM slot_subcommissie WHERE slot_id = ?", (slot_id,))
+            for sid in ids:
+                con.execute("INSERT OR IGNORE INTO slot_subcommissie (slot_id, subcommissie_id) "
+                            "VALUES (?, ?)", (slot_id, sid))
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+# ---------- minimum aantal leiding per speltak per slot ----------
+
+def haal_minimum_matrix():
+    """Slots, echte speltakken, het aantal per (slot, speltak) en de rolcode per slot."""
+    con = verbind()
+    slots = con.execute("SELECT id, dag, start, titel FROM slots ORDER BY volgorde").fetchall()
+    speltakken = con.execute("""SELECT id, naam, min_leiding FROM speltakken
+                                WHERE is_speltak = 1 ORDER BY volgorde, id""").fetchall()
+    standaard = {s["id"]: s["min_leiding"] for s in speltakken}
+    aantallen, codes = {}, {}
+    for r in con.execute("SELECT slot_id, speltak_id, rol_code, aantal FROM slot_eisen"):
+        if r["speltak_id"] not in standaard:
+            continue
+        aantallen[(r["slot_id"], r["speltak_id"])] = (
+            r["aantal"] if r["aantal"] is not None else standaard[r["speltak_id"]])
+        codes[r["slot_id"]] = r["rol_code"]
+    con.close()
+    return slots, speltakken, aantallen, codes
+
+
+def sla_minimum_op(rijen):
+    """rijen = lijst van (slot_id, speltak_id, rolcode, aantal). Vervangt alle bestaande regels."""
+    con = verbind()
+    try:
+        con.execute("DELETE FROM slot_eisen")
+        for slot_id, speltak_id, code, aantal in rijen:
+            con.execute("INSERT INTO slot_eisen (slot_id, speltak_id, rol_code, aantal) "
+                        "VALUES (?, ?, ?, ?)", (slot_id, speltak_id, code, aantal))
         con.commit()
     except Exception:
         con.rollback()

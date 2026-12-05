@@ -4,6 +4,7 @@ import re
 import secrets
 import time
 import uuid
+import extra
 from datetime import timedelta
 from functools import wraps
 
@@ -17,7 +18,7 @@ import db
 import excel_aanwezigheid
 import icons
 import planner
-APP_VERSIE = "2026-11-26-V01"
+APP_VERSIE = "2026-12-05-V01"
 
 app = Flask(__name__)
 
@@ -25,6 +26,7 @@ try:
     db.migreer_5()
     db.migreer_6()
     db.migreer_7()
+    db.migreer_8()
 except Exception as fout:
     print("Migratie mislukt:", fout)
 
@@ -476,33 +478,7 @@ def admin_activiteit_verwijder(org_id):
 @app.route("/admin/eisen", methods=["GET", "POST"])
 @admin_vereist
 def admin_eisen():
-    slots, speltakken, eisen, codes = db.haal_eisen_matrix()
-    opties = rolopties_zonder_afwezig()
-
-    if request.method == "POST":
-        nieuwe, fouten = [], 0
-        for s in slots:
-            gekozen = [sp["id"] for sp in speltakken
-                       if request.form.get(f"e_{s['id']}_{sp['id']}")]
-            if not gekozen:
-                continue
-            code = request.form.get(f"code_{s['id']}", "")
-            if code not in opties:
-                fouten += 1
-                continue
-            for speltak_id in gekozen:
-                nieuwe.append((s["id"], speltak_id, code))
-        if fouten:
-            flash(f"{fouten} slot(s) hebben een speltak maar geen geldige rolcode. "
-                  "Er is niets opgeslagen.", "danger")
-        else:
-            db.sla_eisen_op(nieuwe)
-            flash("Regels opgeslagen.", "success")
-        return redirect(url_for("admin_eisen"))
-
-    return render_template("eisen.html", slots=slots, speltakken=speltakken,
-                           eisen=eisen, codes=codes, opties=opties)
-
+    return redirect(url_for("admin_minimum"))
 
 # ---------- beheer: automatische indeling ----------
 
@@ -889,6 +865,8 @@ def admin_opruimen():
               "success")
         return redirect(url_for("admin_auto"))
     return render_template("opruimen.html", tel=db.tel_planning())
+
+extra.registreer(app, admin_vereist)
 
 if __name__ == "__main__":
     app.run(debug=True)

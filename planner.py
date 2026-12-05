@@ -28,6 +28,13 @@ def _lot(slot_id, pid):
     bij opnieuw draaien hetzelfde."""
     return zlib.crc32(f"{slot_id}:{pid}".encode())
 
+def _nodig(e, d):
+    """Hoeveel leiding van deze speltak er bij dit slot nodig is: het aantal bij het slot,
+    anders het standaardaantal van de speltak."""
+    if e.get("aantal") is not None:
+        return e["aantal"]
+    return d["speltakken"][e["speltak_id"]]["min_leiding"]
+
 def maak_planning(d):
     slots = {s["id"]: s for s in d["slots"]}
     volgorde = [s["id"] for s in d["slots"]]
@@ -96,6 +103,29 @@ def maak_planning(d):
         if n > max_aantal:
             melding("info", f"{naam[pid]} heeft al {n} van de gemarkeerde klussen in het schema "
                             f"(het maximum is {max_aantal}). Die staan er handmatig in en blijven staan.")
+        
+        # ---- 0. subcommissies: vrijgepland voor hun eigen werk (bijv. catering) ----
+    for ss in sorted(d.get("slot_subs", []),
+                     key=lambda r: slots[r["slot_id"]]["volgorde"] if r["slot_id"] in slots else 0):
+        if ss["slot_id"] not in slots or ss["sub_id"] not in d.get("subcommissies", {}):
+            continue
+        slot = slots[ss["slot_id"]]
+        sub = d["subcommissies"][ss["sub_id"]]
+        for pid in d.get("sub_leden", {}).get(ss["sub_id"], []):
+            if not is_vrij(slot["id"], pid):
+                continue
+            st = status_van(pid, slot)
+            if st == "ja":
+                toewijzen(slot["id"], pid, sub["rol_code"], f"subcommissie {sub['naam']}")
+            elif st == "misschien":
+                toewijzen(slot["id"], pid, sub["rol_code"], f"subcommissie {sub['naam']}", onzeker=True)
+                melding("info", f"{naam[pid]} zit in {sub['naam']} maar heeft 'misschien' aangegeven "
+                                f"voor {slot['dag']} {slot['dagdeel']}.")
+            else:
+                melding("info", f"{naam[pid]} zit in {sub['naam']} maar is {slot['dag']} {slot['dagdeel']} "
+                                f"niet aanwezig of heeft het niet ingevuld, en is dus niet vrijgepland.")
+    
+    
     # ---- 1. organisatoren ----
     for o in sorted(d["org_slots"], key=lambda r: slots[r["slot_id"]]["volgorde"]):
         slot = slots[o["slot_id"]]
@@ -139,15 +169,14 @@ def maak_planning(d):
 
         # eerst de speltak met de minste kandidaten, zodat iemand die bij
         # meerdere speltakken zit niet bij een ruim bezette speltak wordt 'opgebruikt'
-        reqs = sorted(reqs, key=lambda e: len(kandidaten(e)) /
-                      max(1, d["speltakken"][e["speltak_id"]]["min_leiding"]))
+        reqs = sorted(reqs, key=lambda e: len(kandidaten(e)) / max(1, _nodig(e, d)))
         gebruikt = set()
 
         for e in reqs:
             sp = d["speltakken"][e["speltak_id"]]
             leden = d["speltak_leden"].get(e["speltak_id"], [])
             code = e["rol_code"]
-            min_leiding = sp["min_leiding"]
+            min_leiding = _nodig(e, d)
             gelijk = GELIJK.get(code, {code})
 
             al = [p for p in leden if bezet.get((sid, p)) in gelijk and p not in gebruikt][:min_leiding]

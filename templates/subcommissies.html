@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block inhoud %}
+<h1 class="h3">Subcommissies</h1>
+<p class="text-muted">Bijvoorbeeld catering. Leden blijven gewoon leiding. Onder
+   <a href="{{ url_for('admin_vrijplannen') }}">Vrijplannen</a> kies je per slot welke subcommissie vrij wordt
+   gepland. Die leden krijgen dan de rolcode van hun subcommissie en worden in dat slot niet als leiding
+   ingedeeld. <a href="{{ url_for('admin') }}">← terug naar beheer</a></p>
+
+<form method="post" class="row g-2 align-items-end mb-4">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="actie" value="toevoegen">
+  <div class="col-md-4">
+    <label class="form-label" for="nieuw_naam">Nieuwe subcommissie</label>
+    <input class="form-control" id="nieuw_naam" name="naam" maxlength="60" required placeholder="bijv. Catering">
+  </div>
+  <div class="col-md-4">
+    <label class="form-label" for="nieuw_code">Rolcode in het schema</label>
+    <select class="form-select" id="nieuw_code" name="rol_code">
+      {% for code, omschrijving in opties.items() %}
+        <option value="{{ code }}" {% if code == "XX" %}selected{% endif %}>{{ code }} – {{ omschrijving }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-success" type="submit">Toevoegen</button></div>
+</form>
+
+{% for s in subs %}
+  <form method="post" class="card mb-3">
+    <div class="card-body">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="sub_id" value="{{ s['id'] }}">
+      <div class="row g-2 mb-3">
+        <div class="col-md-5">
+          <label class="form-label" for="n{{ s['id'] }}">Naam</label>
+          <input class="form-control" id="n{{ s['id'] }}" name="naam" value="{{ s['naam'] }}" maxlength="60" required>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="c{{ s['id'] }}">Rolcode in het schema</label>
+          <select class="form-select" id="c{{ s['id'] }}" name="rol_code">
+            {% for code, omschrijving in opties.items() %}
+              <option value="{{ code }}" {% if s["rol_code"] == code %}selected{% endif %}>{{ code }} – {{ omschrijving }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="small text-muted mb-1">Leden ({{ s["leden"]|length }})</div>
+      <div class="row mb-3">
+        {% for p in personen %}
+          <div class="col-6 col-md-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="lid" value="{{ p['id'] }}"
+                     id="s{{ s['id'] }}p{{ p['id'] }}" {% if p["id"] in s["leden"] %}checked{% endif %}>
+              <label class="form-check-label" for="s{{ s['id'] }}p{{ p['id'] }}">{{ p["naam"] }}</label>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-success" type="submit" name="actie" value="opslaan">Opslaan</button>
+      <button class="btn btn-outline-danger" type="submit" name="actie" value="verwijderen"
+              onclick="return confirm('Subcommissie {{ s['naam'] }} verwijderen?')">Verwijderen</button>
+    </div>
+  </form>
+{% else %}
+  <p class="text-muted">Er zijn nog geen subcommissies.</p>
+{% endfor %}
+{% endblock %}

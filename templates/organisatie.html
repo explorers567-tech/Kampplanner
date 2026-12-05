@@ -2,6 +2,7 @@
 {% block inhoud %}
 <h1 class="h3">Activiteit: {{ org["naam"] }}</h1>
 <p class="text-muted"><a href="{{ url_for('admin_activiteiten') }}">← terug naar alle activiteiten</a></p>
+<p><a href="{{ url_for('admin_vrijplannen', activiteit=org['id']) }}">Subcommissies vrijplannen bij de slots van deze activiteit →</a></p>
 
 <form method="post">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
