@@ -466,13 +466,18 @@ def admin_activiteit(org_id):
     return render_template("organisatie.html", org=org, slots=slots, 
                            personen=personen, opties=opties, uploads=uploads)
 
+@app.route("/admin/activiteiten/<int:org_id>/upload", methods=["POST"])
+@admin_vereist
+def admin_activiteit_upload(org_id):
+    flash("Uploadfunctie wordt zo gebouwd.", "info")
+    return redirect(url_for("admin_activiteit", org_id=org_id))
+
 @app.route("/admin/activiteiten/<int:org_id>/verwijder", methods=["POST"])
 @admin_vereist
 def admin_activiteit_verwijder(org_id):
     db.verwijder_organisatie(org_id)
     flash("Activiteit verwijderd.", "success")
     return redirect(url_for("admin_activiteiten"))
-
 
 # ---------- beheer: regels voor slapen en opstaan ----------
 
