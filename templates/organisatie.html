@@ -70,39 +70,42 @@
     </div>
   </div>
 
-  <div class="mb-4">
-      <strong>Documenten</strong>
-
-      <form method="post"
-            action="{{ url_for('admin_activiteit_upload', org_id=org['id']) }}"
-            enctype="multipart/form-data"
-            class="mt-2 mb-3">
-
-        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-
-        <div class="input-group">
-          <input type="file"
-                 class="form-control"
-                 name="document"
-                 accept=".pdf">
-
-          <button class="btn btn-outline-primary" type="submit">
-            Upload PDF
-          </button>
-        </div>
-      </form>
-
-      {% if uploads %}
-       <ul class="mt-2">
-         {% for u in uploads %}
-           <li>{{ u["originele_naam"] }}</li>
-         {% endfor %}
-       </ul>
-     {% else %}
-       <p class="text-muted">Nog geen documenten gekoppeld.</p>
-     {% endif %}
-  </div>
-
-  <button class="btn btn-success" type="submit">Opslaan</button>
+  <button class="btn btn-success" type="submit">
+    Opslaan
+  </button>
 </form>
+
+<div class="mb-4 mt-4">
+  <strong>Documenten</strong>
+
+  <form method="post"
+        action="{{ url_for('admin_activiteit_upload', org_id=org['id']) }}"
+        enctype="multipart/form-data"
+        class="mt-2 mb-3">
+
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+    <div class="input-group">
+      <input type="file"
+             class="form-control"
+             name="document"
+             accept=".pdf">
+
+      <button class="btn btn-outline-primary" type="submit">
+        Upload PDF
+      </button>
+    </div>
+  </form>
+
+  {% if uploads %}
+    <ul class="mt-2">
+      {% for u in uploads %}
+        <li>{{ u["originele_naam"] }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-muted">Nog geen documenten gekoppeld.</p>
+  {% endif %}
+</div>
+
 {% endblock %}
