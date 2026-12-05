@@ -469,7 +469,34 @@ def admin_activiteit(org_id):
 @app.route("/admin/activiteiten/<int:org_id>/upload", methods=["POST"])
 @admin_vereist
 def admin_activiteit_upload(org_id):
-    flash("Uploadfunctie wordt zo gebouwd.", "info")
+
+    bestand = request.files.get("document")
+
+    if not bestand or not bestand.filename:
+        flash("Kies eerst een bestand.", "danger")
+        return redirect(url_for("admin_activiteit", org_id=org_id))
+
+    ext = bestand.filename.rsplit(".", 1)[-1].lower() if "." in bestand.filename else ""
+
+    if ext != "pdf":
+        flash("Alleen PDF-bestanden zijn toegestaan.", "danger")
+        return redirect(url_for("admin_activiteit", org_id=org_id))
+
+    opslag_naam = f"{uuid.uuid4().hex}.{ext}"
+
+    os.makedirs(UPLOAD_MAP, exist_ok=True)
+    bestand.save(os.path.join(UPLOAD_MAP, opslag_naam))
+
+    originele_naam = secure_filename(bestand.filename) or "document.pdf"
+
+    db.sla_organisatie_upload_op(
+        org_id,
+        originele_naam,
+        opslag_naam
+    )
+
+    flash("Document geüpload.", "success")
+
     return redirect(url_for("admin_activiteit", org_id=org_id))
 
 @app.route("/admin/activiteiten/<int:org_id>/verwijder", methods=["POST"])
