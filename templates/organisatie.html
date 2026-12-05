@@ -70,6 +70,21 @@
     </div>
   </div>
 
+  <div class="mb-4">
+    <strong>Documenten</strong>
+
+    {% if uploads %}
+      <ul class="mt-2">
+        {% for u in uploads %}
+          <li>{{ u["originele_naam"] }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-muted">Nog geen documenten gekoppeld.</p>
+    {% endif %}
+  </div>
+
+
   <button class="btn btn-success" type="submit">Opslaan</button>
 </form>
 {% endblock %}

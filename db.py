@@ -363,6 +363,60 @@ def verwijder_upload(upload_id):
     con.close()
     return rij
 
+def sla_organisatie_upload_op(organisatie_id, originele_naam, opslag_naam):
+    con = verbind()
+    con.execute(
+        """
+        INSERT INTO organisatie_uploads
+        (organisatie_id, originele_naam, opslag_naam)
+        VALUES (?, ?, ?)
+        """,
+        (organisatie_id, originele_naam, opslag_naam)
+    )
+    con.commit()
+    con.close()
+
+def haal_organisatie_uploads(organisatie_id):
+    con = verbind()
+
+    rijen = con.execute(
+        """
+        SELECT id,
+               originele_naam,
+               opslag_naam,
+               geupload_op
+        FROM organisatie_uploads
+        WHERE organisatie_id = ?
+        ORDER BY geupload_op DESC, id DESC
+        """,
+        (organisatie_id,)
+    ).fetchall()
+
+    con.close()
+    return rijen
+
+def verwijder_organisatie_upload(upload_id):
+    con = verbind()
+
+    rij = con.execute(
+        """
+        SELECT organisatie_id,
+               opslag_naam
+        FROM organisatie_uploads
+        WHERE id = ?
+        """,
+        (upload_id,)
+    ).fetchone()
+
+    if rij:
+        con.execute(
+            "DELETE FROM organisatie_uploads WHERE id = ?",
+            (upload_id,)
+        )
+        con.commit()
+
+    con.close()
+    return rij
 
 # ---------- inloggen ----------
 
@@ -572,7 +626,9 @@ def haal_organisatie(org_id):
     teksten = _behoeften_teksten(con)
     con.close()
     slots = [{**dict(s), "b_tekst": teksten.get(s["id"], "")} for s in slots]
-    return org, slots, personen
+    uploads = haal_organisatie_uploads(org_id)
+
+    return org, slots, personen, uploads
 
 
 def sla_organisatie_op(org_id, naam, slot_codes, person_ids, behoeften=None):
@@ -1334,6 +1390,21 @@ def migreer_8():
     finally:
         con.close()
 
+def migreer_9():
+    con = verbind()
+    try:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS organisatie_uploads (
+                id INTEGER PRIMARY KEY,
+                organisatie_id INTEGER NOT NULL,
+                originele_naam TEXT NOT NULL,
+                opslag_naam TEXT NOT NULL,
+                geupload_op DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        con.commit()
+    finally:
+        con.close()
 
 # ---------- subcommissies ----------
 

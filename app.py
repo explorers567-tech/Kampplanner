@@ -27,6 +27,7 @@ try:
     db.migreer_6()
     db.migreer_7()
     db.migreer_8()
+    db.migreer_9()
 except Exception as fout:
     print("Migratie mislukt:", fout)
 
@@ -414,7 +415,7 @@ def admin_activiteiten():
 @app.route("/admin/activiteiten/<int:org_id>", methods=["GET", "POST"])
 @admin_vereist
 def admin_activiteit(org_id):
-    org, slots, personen = db.haal_organisatie(org_id)
+    org, slots, personen, uploads = db.haal_organisatie(org_id)
     if org is None:
         abort(404)
 
@@ -462,8 +463,8 @@ def admin_activiteit(org_id):
             flash(str(fout), "danger")
         return redirect(url_for("admin_activiteit", org_id=org_id))
 
-    return render_template("organisatie.html", org=org, slots=slots,
-                           personen=personen, opties=opties)
+    return render_template("organisatie.html", org=org, slots=slots, 
+                           personen=personen, opties=opties, uploads=uploads)
 
 @app.route("/admin/activiteiten/<int:org_id>/verwijder", methods=["POST"])
 @admin_vereist
