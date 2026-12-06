@@ -88,6 +88,8 @@ def haal_telling():
 def haal_persoonlijk(person_id, dag=None):
     con = verbind()
 
+    uploads_per_org = {}
+    
     persoon = con.execute(
         "SELECT id, naam FROM persons WHERE id = ?",
         (person_id,)
@@ -97,7 +99,7 @@ def haal_persoonlijk(person_id, dag=None):
         rijen = con.execute("""
             SELECT s.dag, s.start, s.titel,
                    a.role_id AS code,
-                   r.omschrijving
+                   r.omschrijving,
                    os.organisatie_id
             FROM assignments a
             JOIN slots s ON s.id = a.slot_id
@@ -112,7 +114,7 @@ def haal_persoonlijk(person_id, dag=None):
         rijen = con.execute("""
             SELECT s.dag, s.start, s.titel,
                    a.role_id AS code,
-                   r.omschrijving
+                   r.omschrijving,
                    os.organisatie_id
             FROM assignments a
             JOIN slots s ON s.id = a.slot_id
@@ -122,8 +124,7 @@ def haal_persoonlijk(person_id, dag=None):
               AND a.role_id NOT IN ('#', '?')
             ORDER BY s.volgorde
         """, (person_id,)).fetchall()
-        uploads_per_org = {}
-
+        
         for rij in con.execute("""
             SELECT organisatie_id,
                 id,
