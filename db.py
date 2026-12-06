@@ -125,7 +125,7 @@ def haal_persoonlijk(person_id, dag=None):
             ORDER BY s.volgorde
         """, (person_id,)).fetchall()
         
-        for rij in con.execute("""
+    for rij in con.execute("""
             SELECT organisatie_id,
                 id,
                 originele_naam
