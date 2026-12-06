@@ -97,7 +97,7 @@ def haal_persoonlijk(person_id, dag=None):
         rijen = con.execute("""
             SELECT s.dag, s.start, s.titel,
                    a.role_id AS code,
-                   r.omschrijving
+                   r.omschrijving,
                    os.organisatie_id
             FROM assignments a
             JOIN slots s ON s.id = a.slot_id
@@ -112,7 +112,7 @@ def haal_persoonlijk(person_id, dag=None):
         rijen = con.execute("""
             SELECT s.dag, s.start, s.titel,
                    a.role_id AS code,
-                   r.omschrijving
+                   r.omschrijving,
                    os.organisatie_id
             FROM assignments a
             JOIN slots s ON s.id = a.slot_id
