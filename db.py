@@ -85,7 +85,7 @@ def haal_telling():
     con.close()
     return rijen
 
-def haal_persoonlijk(person_id, dag=None):
+def haal_persoonlijk_oud(person_id, dag=None):#06-12 _oud toegevoegd
     con = verbind()
 
     uploads_per_org = {}
@@ -148,6 +148,51 @@ def haal_persoonlijk(person_id, dag=None):
     con.close()
     return persoon, rijen
 
+def haal_persoonlijk(person_id, dag=None):
+    con = verbind()
+
+    persoon = con.execute(
+        "SELECT id, naam FROM persons WHERE id = ?",
+        (person_id,)
+    ).fetchone()
+
+    if persoon is None:
+        con.close()
+        return None, []
+
+    aanwezig = {
+        (r["dag"], r["dagdeel"])
+        for r in con.execute(
+            """
+            SELECT dag, dagdeel
+            FROM aanwezigheid
+            WHERE person_id = ?
+              AND status = 'ja'
+            """,
+            (person_id,)
+        )
+    }
+
+    rijen = []
+
+    for slot in con.execute("""
+        SELECT id, dag, start, titel
+        FROM slots
+        ORDER BY volgorde
+    """):
+        if (slot["dag"], dagdeel_van(slot["start"])) not in aanwezig:
+            continue
+
+        rijen.append({
+            **dict(slot),
+            "code": None,
+            "omschrijving": None,
+            "uploads": []
+        })
+
+    con.close()
+    return persoon, rijen
+
 # ---------- aanwezigheid per dagdeel ----------
 
 SOORTEN = {"voorbereiding": "Voorbereidend weekend",
@@ -181,7 +226,6 @@ def haal_dagdelen():
             uit.append((dag, dd))
     return uit
 
-
 def haal_beschikbaarheid(person_id):
     con = verbind()
     persoon = con.execute(
@@ -206,7 +250,6 @@ def haal_beschikbaarheid(person_id):
         for d, dd in haal_dagdelen()
     ]
     return persoon, dagdelen, uploads
-
 
 def haal_schema(soort=None):
     """Slots (eventueel alleen van één soort dag), personen en de ingevulde cellen."""
@@ -892,14 +935,12 @@ def haal_personen_kort():
     con.close()
     return [(r["id"], r["naam"]) for r in rijen]
 
-
 def haal_alle_aanwezigheid():
     con = verbind()
     uit = {(r["person_id"], r["dag"], r["dagdeel"]): r["status"]
            for r in con.execute("SELECT person_id, dag, dagdeel, status FROM aanwezigheid")}
     con.close()
     return uit
-
 
 def sla_aanwezigheid_import(records):
     """records = lijst van (person_id, dag, dagdeel, status); alles in één transactie."""

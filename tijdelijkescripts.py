@@ -1,13 +1,13 @@
-import sqlite3
+import db
 
-con = sqlite3.connect("data/kampplanner.db")
+con = db.verbind()
 
-for r in con.execute("""
-SELECT name
-FROM sqlite_master
-WHERE type='table'
-ORDER BY name
-"""):
-    print(r[0])
+r = con.execute("""
+SELECT *
+FROM assignments
+LIMIT 1
+""").fetchone()
+
+print(dict(r))
 
 con.close()
