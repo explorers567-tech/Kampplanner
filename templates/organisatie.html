@@ -72,7 +72,7 @@
 
   <button class="btn btn-success" type="submit">
     Opslaan
-  </button>
+  </button><li>{{ u["originele_naam"
 </form>
 
 <div class="mb-4 mt-4">
@@ -100,7 +100,11 @@
   {% if uploads %}
     <ul class="mt-2">
       {% for u in uploads %}
-        <li>{{ u["originele_naam"] }}</li>
+        <li>
+          <a href="{{ url_for('organisatie_upload', upload_id=u['id']) }}">
+            {{ u["originele_naam"] }}
+          </a>
+        </li>
       {% endfor %}
     </ul>
   {% else %}

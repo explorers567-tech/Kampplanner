@@ -232,6 +232,21 @@ def download(upload_id):
     return send_from_directory(UPLOAD_MAP, u["opslag_naam"],
                                as_attachment=True, download_name=u["originele_naam"])
 
+@app.route("/organisatie-upload/<int:upload_id>")
+@inloggen_vereist
+def organisatie_upload(upload_id):
+
+    u = db.haal_organisatie_upload(upload_id)
+
+    if u is None:
+        abort(404)
+
+    return send_from_directory(
+        UPLOAD_MAP,
+        u["opslag_naam"],
+        as_attachment=True,
+        download_name=u["originele_naam"]
+    )
 
 # ---------- beheer ----------
 

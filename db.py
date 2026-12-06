@@ -395,6 +395,24 @@ def haal_organisatie_uploads(organisatie_id):
     con.close()
     return rijen
 
+def haal_organisatie_upload(upload_id):
+    con = verbind()
+
+    rij = con.execute(
+        """
+        SELECT id,
+               organisatie_id,
+               originele_naam,
+               opslag_naam
+        FROM organisatie_uploads
+        WHERE id = ?
+        """,
+        (upload_id,)
+    ).fetchone()
+
+    con.close()
+    return rij
+
 def verwijder_organisatie_upload(upload_id):
     con = verbind()
 
