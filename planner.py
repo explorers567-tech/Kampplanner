@@ -95,6 +95,16 @@ def maak_planning(d):
         if code in beperkt:
             klus_teller[pid] += 1
 
+    def toewijzen_leiding(sid, pid):
+        nieuw[(sid, pid)] = {
+            "slot": slots[sid],
+            "person_id": pid,
+            "naam": naam[pid],
+            "code": "L",
+            "reden": "voorbereidingsweekend",
+            "onzeker": False
+        }
+
     def omschrijf(slot):
         # de locatie staat na 2+ spaties achter de titel: alleen de titel tonen
         titel = re.split(r"\s{2,}", (slot["titel"] or "").strip())[0]
@@ -254,7 +264,29 @@ def maak_planning(d):
                               f"{len(zonder)} nog niet ingevuld{extra}).")
             if niet_rol:
                 extra += f", {len(niet_rol)} doen deze taak niet"
-                            
+
+    # ---- 4. voorbereidingsweekend: overige aanwezigen = L ----
+
+    voorbereiding_dagen = {
+        "Vrijdagavond voorbereidend weekend",
+        "Zaterdag voorbereidend weekend"
+    }
+
+    for sid in volgorde:
+        slot = slots[sid]
+
+        if slot["dag"] not in voorbereiding_dagen:
+            continue
+
+        for pid in naam:
+            if not is_vrij(sid, pid):
+               continue
+
+            if status_van(pid, slot) != "ja":
+                continue
+
+            toewijzen_leiding(sid, pid)
+
     toewijzingen = sorted(nieuw.values(),
                           key=lambda t: (t["slot"]["volgorde"], t["reden"], t["naam"]))
     meldingen.sort(key=lambda m: (m["niveau"] != "tekort", m["tekst"]))

@@ -75,7 +75,7 @@
       {% if r["code"] %}
         {{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}
       {% else %}
-        -
+        <span class="text-muted">Geen taak</span>
       {% endif %}
     </td>
   </tr>
