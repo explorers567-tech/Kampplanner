@@ -85,7 +85,7 @@ def haal_telling():
     con.close()
     return rijen
 
-def haal_persoonlijk_oud(person_id, dag=None):#06-12 _oud toegevoegd
+def haal_persoonlijk(person_id, dag=None):
     con = verbind()
 
     uploads_per_org = {}
@@ -148,7 +148,7 @@ def haal_persoonlijk_oud(person_id, dag=None):#06-12 _oud toegevoegd
     con.close()
     return persoon, rijen
 
-def haal_persoonlijk(person_id, dag=None):
+def haal_persoonlijk_v2(person_id, dag=None):
     con = verbind()
 
     persoon = con.execute(
