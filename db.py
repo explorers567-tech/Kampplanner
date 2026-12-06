@@ -98,9 +98,11 @@ def haal_persoonlijk(person_id, dag=None):
             SELECT s.dag, s.start, s.titel,
                    a.role_id AS code,
                    r.omschrijving
+                   os.organisatie_id
             FROM assignments a
             JOIN slots s ON s.id = a.slot_id
             LEFT JOIN roles r ON r.code = a.role_id
+            LEFT JOIN organisatie_slots os ON os.slot_id = s.id
             WHERE a.person_id = ?
               AND s.dag = ?
               AND a.role_id NOT IN ('#', '?')
@@ -118,6 +120,27 @@ def haal_persoonlijk(person_id, dag=None):
               AND a.role_id NOT IN ('#', '?')
             ORDER BY s.volgorde
         """, (person_id,)).fetchall()
+        uploads_per_org = {}
+
+        for rij in con.execute("""
+            SELECT organisatie_id,
+                id,
+                originele_naam
+            FROM organisatie_uploads
+            ORDER BY originele_naam
+        """):
+            uploads_per_org.setdefault(
+                rij["organisatie_id"],
+                []
+            ).append(dict(rij))
+
+    rijen = [
+        {
+            **dict(r),
+            "uploads": uploads_per_org.get(r["organisatie_id"], [])
+        }
+        for r in rijen
+    ]
 
     con.close()
     return persoon, rijen
@@ -675,9 +698,7 @@ def sla_organisatie_op(org_id, naam, slot_codes, person_ids, behoeften=None):
     finally:
         con.close()
 
-
 GELIJKE_CODES = {"K": ("K", "K*"), "K*": ("K", "K*")}
-
 
 def verwijder_organisatie(org_id):
     con = verbind()
@@ -768,7 +789,6 @@ def haal_planning_slots():
         uit.append({**dict(s), "n_ja": ja[(s["dag"], dagdeel_van(s["start"]))],
                     "b_tekst": ", ".join(f"{a} {c}" for a, c in rijen), "b_tekort": tekort})
     return uit
-
 
 def haal_rolopties():
     con = verbind()
@@ -1092,7 +1112,6 @@ def haal_slot(slot_id):
     """, (slot_id,)).fetchone()
     con.close()
     return rij
-
 
 def _zet_behoefte(con, slot_id, behoeften):
     """behoeften = lijst van (aantal, rolcode); een lege lijst wist de behoefte van dit slot."""
