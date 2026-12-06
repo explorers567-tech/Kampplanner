@@ -23,7 +23,20 @@
   .mijn-schema .tijd { white-space: nowrap; width: 1%; }
   .mijn-schema .taak { min-width: 7rem; }
   .mijn-schema .dag td { background: var(--scout-groen); color: #fff; font-weight: 700; }
+  .mijn-schema tr.eigen td { background: #e9f2e6; font-weight: 600; }
+  .mijn-schema tr:not(.eigen):not(.dag) td { color: #6c757d; }
+  .nav-pills .nav-link.active { background: var(--scout-groen); }
+  .nav-pills .nav-link { color: var(--scout-groen); }
 </style>
+
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {% if not alleen %}active{% endif %}" href="/mijn">Hele schema</a></li>
+  <li class="nav-item"><a class="nav-link {% if alleen %}active{% endif %}" href="/mijn?alleen=1">Alleen mijn taken</a></li>
+</ul>
+
+{% if not n_taken %}
+  <p class="text-muted">Je staat nog niet ingedeeld.</p>
+{% endif %}
 
 {% if rijen %}
 <table class="table table-sm mijn-schema kop-vast">
@@ -35,10 +48,12 @@
         {% set ns.dag = r["dag"] %}
         <tr class="dag"><td colspan="3">{{ r["dag"] }}</td></tr>
       {% endif %}
-      <tr>
+      <tr {% if r["code"] %}class="eigen"{% endif %}>
         <td class="tijd">{{ r["start"] }}</td>
       <td>
-        {{ r["titel"]|trim }}
+        {{ r["titel"]|trim }}</td>
+        <td class="taak">{% if r["code"] %}{{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}{% endif %}</td>
+      </tr>
 
         {% if r["uploads"] %}
           <div class="small mt-1">

@@ -155,10 +155,17 @@ def persoonlijk():
 
     gekozen_dag = request.args.get("dag")
 
-    persoon, rijen = db.haal_persoonlijk(
-        person_id,
-        gekozen_dag
-    )
+    persoon, rijen = db.haal_mijn_hele_schema(person_id)
+    alleen = bool(request.args.get("alleen"))
+    if alleen:
+        rijen = [r for r in rijen if r["code"]]
+        gekozen_dag,
+    n_taken = sum(1 for r in rijen if r["code"])
+
+    # persoon, rijen = db.haal_persoonlijk( #06-12 weg met Claude voorstel voor totale schema in mijn schema
+    #     person_id,
+    #     gekozen_dag
+    # )
 
     if persoon is None:
         session.pop("person_id", None)
@@ -166,13 +173,15 @@ def persoonlijk():
 
     dagen = db.haal_dagen_keuze()
 
-    return render_template(
-        "persoonlijk.html",
-        persoon=persoon,
-        rijen=rijen,
-        dagen=dagen,
-        gekozen_dag=gekozen_dag
-    )
+    return render_template("persoonlijk.html", persoon=persoon, rijen=rijen, dagen=dagen, gekozen_dag=gekozen_dag,
+                           n_taken=n_taken, alleen=alleen)
+    # return render_template(
+    #     "persoonlijk.html",
+    #     persoon=persoon,
+    #     rijen=rijen,
+    #     dagen=dagen,
+    #     gekozen_dag=gekozen_dag
+    # )
 
 def verwerk_invoer(person_id, terug_url, admin_modus):
     persoon, dagdelen, uploads = db.haal_beschikbaarheid(person_id)
