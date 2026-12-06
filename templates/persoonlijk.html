@@ -37,13 +37,23 @@
       {% endif %}
       <tr>
         <td class="tijd">{{ r["start"] }}</td>
-        <td>
-          {{ r["titel"]|trim }}
-          {% if r["organisatie_id"] %}
-            (org {{ r["organisatie_id"] }})
-          {% endif %}
-        </td>
-        <td class="taak">{{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}</td>
+      <td>
+        {{ r["titel"]|trim }}
+
+        {% if r["uploads"] %}
+          <div class="small mt-1">
+            {% for u in r["uploads"] %}
+              <div>
+                📄
+                <a href="{{ url_for('organisatie_upload', upload_id=u['id']) }}">
+                  {{ u["originele_naam"] }}
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </td>        
+      <td class="taak">{{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}</td>
       </tr>
     {% endfor %}
   </tbody>
