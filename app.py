@@ -156,7 +156,12 @@ def persoonlijk():
     gekozen_dag = request.args.get("dag")
 
     persoon, rijen = db.haal_mijn_hele_schema(person_id)
+
+    if gekozen_dag:
+        rijen = [r for r in rijen if r["dag"] == gekozen_dag]
+
     alleen = bool(request.args.get("alleen"))
+    
     if alleen:
         rijen = [r for r in rijen if r["code"]]
         gekozen_dag,
