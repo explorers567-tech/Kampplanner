@@ -57,7 +57,7 @@
     <td>
       {{ r["titel"]|trim }}
 
-      {% if r.get("uploads") %}
+      {% if "uploads" in r and r["uploads"] %}
         <div class="small mt-1">
           {% for u in r["uploads"] %}
             <div>
