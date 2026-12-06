@@ -1628,19 +1628,52 @@ def haal_mijn_hele_schema(person_id):
     """Alle slots in volgorde, met de taak van deze persoon erbij.
     code is leeg (None) als de persoon in dat slot niet is ingedeeld."""
     con = verbind()
-    persoon = con.execute("SELECT id, naam FROM persons WHERE id = ?", (person_id,)).fetchone()
+
+    persoon = con.execute(
+        "SELECT id, naam FROM persons WHERE id = ?",
+        (person_id,)
+    ).fetchone()
+
     rijen = con.execute("""
-        SELECT t.id, t.dag, t.start, t.titel, t.code, r.omschrijving
+        SELECT t.id, t.dag, t.start, t.titel, t.code,
+               r.omschrijving,
+               os.organisatie_id
         FROM (
             SELECT s.id, s.dag, s.start, s.titel, s.volgorde,
-                   (SELECT a.role_id FROM assignments a
-                     WHERE a.slot_id = s.id AND a.person_id = ?
-                       AND a.role_id NOT IN ('#', '?')
-                     LIMIT 1) AS code
+                   (SELECT a.role_id
+                    FROM assignments a
+                    WHERE a.slot_id = s.id
+                      AND a.person_id = ?
+                      AND a.role_id NOT IN ('#', '?')
+                    LIMIT 1) AS code
             FROM slots s
         ) t
         LEFT JOIN roles r ON r.code = t.code
+        LEFT JOIN organisatie_slots os ON os.slot_id = t.id
         ORDER BY t.volgorde
     """, (person_id,)).fetchall()
+
+    uploads_per_org = {}
+
+    for rij in con.execute("""
+        SELECT organisatie_id,
+               id,
+               originele_naam
+        FROM organisatie_uploads
+        ORDER BY originele_naam
+    """):
+        uploads_per_org.setdefault(
+            rij["organisatie_id"],
+            []
+        ).append(dict(rij))
+
+    rijen = [
+        {
+            **dict(r),
+            "uploads": uploads_per_org.get(r["organisatie_id"], [])
+        }
+        for r in rijen
+    ]
+
     con.close()
     return persoon, rijen
