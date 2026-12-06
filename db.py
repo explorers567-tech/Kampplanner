@@ -113,9 +113,11 @@ def haal_persoonlijk(person_id, dag=None):
             SELECT s.dag, s.start, s.titel,
                    a.role_id AS code,
                    r.omschrijving
+                   os.organisatie_id
             FROM assignments a
             JOIN slots s ON s.id = a.slot_id
             LEFT JOIN roles r ON r.code = a.role_id
+            LEFT JOIN organisatie_slots os ON os.slot_id = s.id
             WHERE a.person_id = ?
               AND a.role_id NOT IN ('#', '?')
             ORDER BY s.volgorde
