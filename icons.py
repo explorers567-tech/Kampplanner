@@ -12,6 +12,7 @@ ICONEN = {
     
     # spel
     "L":  "L",      # aanwezig bij spel als leiding (kampvuur)
+    "PB": "🪢",     # helpen & begeleiden bij het maken van het pionier object
     "V":  "🗺️",      # voorbereiding spel (kaart)
     "VL": "🗺️L",    # voorbereiding + aanwezig
     "O":  "🚩",      # organisatie spel (vlag)
@@ -48,6 +49,6 @@ ICONEN = {
     "LST": "🔥",     # Stam
     "LPL": "⭐",     # PlusScouts
     "LKK": "🎄",     # Kerstkampcommissie
-    "LBES": "📋"    # Bestuur
+    "LBES": "📋"     # Bestuur
 
 }
