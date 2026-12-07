@@ -97,7 +97,7 @@ table.kop-vast thead th {
     </div>
   </nav>
 
-  <main class="container">
+  <main class="container-fluid px-2">
     {% with berichten = get_flashed_messages(with_categories=true) %}
       {% for categorie, tekst in berichten %}
         <div class="alert alert-{{ categorie }}">{{ tekst }}</div>
