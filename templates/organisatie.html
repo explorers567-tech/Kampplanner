@@ -97,19 +97,31 @@
     </div>
   </form>
 
-  {% if uploads %}
-    <ul class="mt-2">
-      {% for u in uploads %}
-        <li>
-          <a href="{{ url_for('organisatie_upload', upload_id=u['id']) }}">
-            {{ u["originele_naam"] }}
-          </a>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="text-muted">Nog geen documenten gekoppeld.</p>
-  {% endif %}
+{% if uploads %}
+  <ul class="mt-2">
+    {% for u in uploads %}
+      <li>
+        <a href="{{ url_for('organisatie_upload', upload_id=u['id']) }}">
+          {{ u["originele_naam"] }}
+        </a>
+
+        <form method="post"
+              action="{{ url_for('admin_activiteit_upload_verwijder',
+                                 upload_id=u['id']) }}"
+              style="display:inline;">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit"
+                  class="btn btn-sm btn-outline-danger ms-2">
+            Verwijderen
+          </button>
+        </form>
+
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="text-muted">Nog geen documenten gekoppeld.</p>
+{% endif %}
 </div>
 
 {% endblock %}

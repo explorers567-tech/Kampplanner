@@ -499,7 +499,7 @@ def admin_activiteit(org_id):
 @admin_vereist
 def admin_activiteit_upload(org_id):
 
-    flash("IK BEN HIER!", "warning")
+    flash("Bestand geupload!", "warning")
     
     bestand = request.files.get("document")
 
@@ -529,6 +529,26 @@ def admin_activiteit_upload(org_id):
     flash("Document geüpload.", "success")
 
     return redirect(url_for("admin_activiteit", org_id=org_id))
+
+@app.route("/admin/activiteiten/upload/<int:upload_id>/verwijder", methods=["POST"])
+@admin_vereist
+def admin_activiteit_upload_verwijder(upload_id):
+
+    rij = db.verwijder_organisatie_upload(upload_id)
+
+    if rij is None:
+        abort(404)
+
+    verwijder_bestand(rij["opslag_naam"])
+
+    flash("Document verwijderd.", "success")
+
+    return redirect(
+        url_for(
+            "admin_activiteit",
+            org_id=rij["organisatie_id"]
+        )
+    )
 
 @app.route("/admin/activiteiten/<int:org_id>/verwijder", methods=["POST"])
 @admin_vereist
