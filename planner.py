@@ -52,9 +52,9 @@ def maak_planning(d):
             teller[(pid, _groep(code))] += 1
             totaal[pid] += 1
 
-        groep = ROLGROEPEN.get(code)
-        if groep:
-            groep_teller[(pid, groep)] += 1
+        # groep = ROLGROEPEN.get(code)
+        # if groep:
+        #     groep_teller[(pid, groep)] += 1
 
     def melding(niveau, tekst):
         if tekst not in gezien:
