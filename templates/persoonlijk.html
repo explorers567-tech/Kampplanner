@@ -57,27 +57,24 @@
     <td>
       {{ r["titel"]|trim }}
 
-      {% if "uploads" in r and r["uploads"] %}
-        <div class="small mt-1">
-          {% for u in r["uploads"] %}
-            <div>
-              📄
-              <a href="{{ url_for('organisatie_upload', upload_id=u['id']) }}">
-                {{ u["originele_naam"] }}
-              </a>
-            </div>
-          {% endfor %}
+  <td class="taak">
+    {% if r["code"] %}
+      {{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}
+
+      {% if is_admin() %}
+        <div class="mt-1">
+          <a class="btn btn-sm btn-outline-primary"
+            href="{{ url_for('admin_planning_slot',
+                              slot_id=r['id']) }}">
+            Wijzig
+          </a>
         </div>
       {% endif %}
-    </td>
 
-    <td class="taak">
-      {% if r["code"] %}
-        {{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}
-      {% else %}
-        <span class="text-muted">Geen taak</span>
-      {% endif %}
-    </td>
+    {% else %}
+      <span class="text-muted">Geen taak</span>
+    {% endif %}
+  </td>
   </tr>
 {% endfor %}
   </tbody>
