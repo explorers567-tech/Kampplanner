@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block inhoud %}
 <h1 class="h3">{{ slot["dag"] }} {{ slot["start"] }}: {{ slot["titel"]|trim }}</h1>
+{% if terug %} <a href="{{ terug }}" class="btn btn-outline-secondary mb-3"> ← Terug naar schema </a>
 <p class="text-muted">Kies per persoon een taak. "—" laat het vak leeg.
    <a href="{{ url_for('admin_planning') }}">← terug naar alle slots</a></p>
 
@@ -20,8 +21,7 @@
               {% elif r["status"] == "misschien" %}<span class="badge text-bg-warning">misschien</span>
               {% elif r["status"] == "nee" %}<span class="badge text-bg-danger">nee</span>
               {% else %}<span class="text-muted">—</span>{% endif %}
-              {% if r["status"] == "nee" and bezet %}
-                <small class="text-danger">heeft "nee" aangegeven</small>
+              {% if r["status"] == "nee" and bezet %} <small class="text-danger">heeft "nee" aangegeven</small>
               {% endif %}
             </td>
             <td>

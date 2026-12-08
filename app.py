@@ -395,7 +395,11 @@ def admin_planning():
 @app.route("/admin/planning/<int:slot_id>", methods=["GET", "POST"])
 @admin_vereist
 def admin_planning_slot(slot_id):
+
+    terug = request.args.get("terug")
+
     slot, rijen = db.haal_slot_planning(slot_id)
+
     if slot is None:
         abort(404)
 
@@ -412,9 +416,12 @@ def admin_planning_slot(slot_id):
                 keuzes.append((r["id"], code))
         db.sla_planning_op(slot_id, keuzes)
         flash("Planning opgeslagen.", "success")
+        
+        if terug: 
+            return redirect(terug) 
         return redirect(url_for("admin_planning_slot", slot_id=slot_id))
 
-    return render_template("planning_slot.html", slot=slot, rijen=rijen, opties=opties)
+    return render_template("planning_slot.html", slot=slot, rijen=rijen, opties=opties, terug=terug)
 
 @app.route("/admin/persoon/<int:person_id>/schema")
 @admin_vereist
