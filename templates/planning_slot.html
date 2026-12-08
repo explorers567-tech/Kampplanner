@@ -2,6 +2,7 @@
 {% block inhoud %}
 <h1 class="h3">{{ slot["dag"] }} {{ slot["start"] }}: {{ slot["titel"]|trim }}</h1>
 {% if terug %} <a href="{{ terug }}" class="btn btn-outline-secondary mb-3"> ← Terug naar schema </a>
+{% endif %}
 <p class="text-muted">Kies per persoon een taak. "—" laat het vak leeg.
    <a href="{{ url_for('admin_planning') }}">← terug naar alle slots</a></p>
 
