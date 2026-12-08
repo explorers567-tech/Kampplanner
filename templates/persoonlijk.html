@@ -61,14 +61,16 @@
     {% if r["code"] %}
       {{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}
 
-      {% if is_admin() %}
-        <div class="mt-1">
-          <a class="btn btn-sm btn-outline-primary"
-          href="{{ url_for('admin_planning_slot', slot_id=r['id'], terug=request.full_path ) }}"
-            Wijzig
-          </a>
-        </div>
-      {% endif %}
+    {% if is_admin() %}
+      <div class="mt-1">
+        <a class="btn btn-sm btn-outline-primary"
+          href="{{ url_for('admin_planning_slot', 
+                          slot_id=r['id'], 
+                          terug=request.full_path ) }}">
+          Wijzig
+        </a>
+      </div>
+    {% endif %}
 
     {% else %}
       <span class="text-muted">Geen taak</span>
