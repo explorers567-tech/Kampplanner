@@ -111,6 +111,8 @@
              href="{{ url_for('admin_profiel', person_id=p['id']) }}">Profiel</a>
           <a class="btn btn-sm btn-outline-secondary"
              href="{{ url_for('admin_invoer', person_id=p['id']) }}">Aanwezigheid</a>
+          <a class="btn btn-sm btn-outline-success"
+              href="{{ url_for('admin_persoon_schema', person_id=p['id']) }}">Schema</a>
 
           <form method="post" class="d-inline"
                 action="{{ url_for('admin_nieuw_token', person_id=p['id']) }}"

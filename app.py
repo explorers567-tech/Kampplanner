@@ -416,6 +416,37 @@ def admin_planning_slot(slot_id):
 
     return render_template("planning_slot.html", slot=slot, rijen=rijen, opties=opties)
 
+@app.route("/admin/persoon/<int:person_id>/schema")
+@admin_vereist
+def admin_persoon_schema(person_id):
+
+    gekozen_dag = request.args.get("dag")
+
+    persoon, rijen = db.haal_mijn_hele_schema(person_id)
+
+    if persoon is None:
+        abort(404)
+
+    if gekozen_dag:
+        rijen = [r for r in rijen if r["dag"] == gekozen_dag]
+
+    alleen = bool(request.args.get("alleen"))
+
+    if alleen:
+        rijen = [r for r in rijen if r["code"]]
+
+    n_taken = sum(1 for r in rijen if r["code"])
+
+    return render_template(
+        "persoonlijk.html",
+        persoon=persoon,
+        rijen=rijen,
+        dagen=db.haal_dagen_keuze(),
+        gekozen_dag=gekozen_dag,
+        alleen=alleen,
+        n_taken=n_taken
+    )
+
 # ---------- beheer: activiteiten (borrel, opening, diner, spellen ...) ----------
 
 def rolopties_zonder_afwezig():
