@@ -70,7 +70,29 @@ table.kop-vast thead th {
     border-color: #1f6f3d;
     font-weight: bold;
 }
+@media print {
 
+  nav,
+  footer,
+  .btn,
+  form {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  .table-responsive {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none !important;
+  }
+}
   </style>
 </head>
 <body>
@@ -92,6 +114,7 @@ table.kop-vast thead th {
             <input type="hidden" name="csrf" value="{{ csrf_token() }}">
             <button class="btn btn-link nav-link" type="submit">Uitloggen</button>
           </form>
+          <button type="button" onclick="window.print()" class="btn btn-outline-light btn-sm ms-2"> 🖨️ Print </button> 
         {% endif %}
       </div>
     </div>
