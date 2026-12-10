@@ -57,6 +57,20 @@
     <td>
       {{ r["titel"]|trim }}
 
+      {% if r["uploads"] %}
+  <div class="mt-1">
+    {% for u in r["uploads"] %}
+      <div>
+        📄
+        <a href="{{ url_for('organisatie_upload',
+                            upload_id=u['id']) }}">
+          {{ u["originele_naam"] }}
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
   <td class="taak">
   {% if r["code"] %}
     {{ rol(r["code"]) }} {{ r["omschrijving"] or r["code"] }}
