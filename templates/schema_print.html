@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kampplanning</title>
+  <style>
+    @page { size: A3 landscape; margin: 10mm; }
+    body { font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #000; margin: 12px; }
+    .balk { background: #f5f0e1; border: 1px solid #c8a14a; padding: 8px 12px; margin-bottom: 12px;
+            font-size: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .balk button { background: #1f6f3d; color: #fff; border: 0; padding: 8px 16px; font-size: 14px;
+                   border-radius: 4px; cursor: pointer; }
+    h1 { font-size: 20px; margin: 0 0 2px 0; }
+    .sub { font-size: 12px; margin-bottom: 8px; color: #333; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #888; padding: 1px 3px; text-align: center; font-size: 10px; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    td.tijd { white-space: nowrap; font-weight: 700; width: 12mm; text-align: left; }
+    td.act { text-align: left; width: 60mm; }
+    th.persoon { height: 30mm; vertical-align: bottom; padding: 2px 1px; }
+    .vtekst { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 10px; }
+    tr.dag td { background: #1f6f3d; color: #fff; font-weight: 700; text-align: left; font-size: 12px; }
+    .legenda { margin-top: 10px; font-size: 10px; columns: 4; }
+    .legenda div { break-inside: avoid; }
+    .rol { font-size: 13px; }
+    @media print {
+      .balk { display: none; }
+      body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="balk">
+    <button onclick="window.print()">Afdrukken</button>
+    <span>Kies in het afdrukvenster papierformaat <strong>A3</strong>, laat de schaal op <em>Standaard</em>
+      of <em>Passend maken</em> en zet "Achtergrondafbeeldingen" aan.</span>
+    <span>
+      {% if zonder %}<a href="/schema/print?alles=1">Met voorbereidend weekend</a>{% else %}<a href="/schema/print">Zonder voorbereidend weekend</a>{% endif %}
+      · {% if compact %}<a href="/schema/print{% if not zonder %}?alles=1{% endif %}">Alle personen</a>
+        {% else %}<a href="/schema/print?compact=1{% if not zonder %}&alles=1{% endif %}">Alleen personen met een taak</a>{% endif %}
+      · <a href="/schema">← terug</a>
+    </span>
+  </div>
+
+  <h1>Kerstkamp planning</h1>
+  <div class="sub">
+    {% if alleen %}{{ soortnamen[alleen] }}{% elif zonder %}Zonder {{ soortnamen[zonder]|lower }}{% else %}Alle dagen{% endif %}
+    · afgedrukt op {{ datum }}
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Tijd</th><th>Activiteit</th>
+        {% for p in personen %}<th class="persoon"><span class="vtekst">{{ p["naam"] }}</span></th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% set ns = namespace(dag=None) %}
+      {% for s in slots %}
+        {% if s["dag"] != ns.dag %}
+          {% set ns.dag = s["dag"] %}
+          <tr class="dag"><td colspan="{{ personen|length + 2 }}">{{ s["dag"] }}</td></tr>
+        {% endif %}
+        <tr>
+          <td class="tijd">{{ s["start"] }}</td>
+          <td class="act">{{ s["titel"]|trim }}</td>
+          {% for p in personen %}
+            <td>{{ rol(cellen.get((s["id"], p["id"]), "")) }}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="legenda">
+    {% for r in rol_legenda() %}{% if r["code"] in gebruikt %}
+      <div><span class="rol">{{ r["icoon"] or r["code"] }}</span> <strong>{{ r["code"] }}</strong> = {{ r["omschrijving"] }}</div>
+    {% endif %}{% endfor %}
+  </div>
+</body>
+</html>

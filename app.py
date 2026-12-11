@@ -990,5 +990,27 @@ def admin_opruimen():
 
 extra.registreer(app, admin_vereist)
 
+@app.route("/schema/print")
+@inloggen_vereist
+def schema_print():
+    alleen = request.args.get("alleen")
+    if alleen not in db.SOORTEN:
+        alleen = None
+    zonder = None if (request.args.get("alles") or alleen) else "voorbereiding"
+    slots, personen, cellen = db.haal_schema_print(zonder, alleen)
+
+    slot_ids = {s["id"] for s in slots}
+    cellen = {k: c for k, c in cellen.items() if k[0] in slot_ids and c not in ("#", "?")}
+    compact = bool(request.args.get("compact"))
+    if compact:
+        met_taak = {pid for (sid, pid) in cellen}
+        personen = [p for p in personen if p["id"] in met_taak]
+    gebruikt = set(cellen.values())
+
+    return render_template("schema_print.html", slots=slots, personen=personen, cellen=cellen,
+                           gebruikt=gebruikt, zonder=zonder, alleen=alleen,
+                           soortnamen=db.SOORTEN, compact=compact,
+                           datum=time.strftime("%d-%m-%Y"))
+
 if __name__ == "__main__":
     app.run(debug=True)

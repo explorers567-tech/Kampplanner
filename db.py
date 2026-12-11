@@ -1677,3 +1677,19 @@ def haal_mijn_hele_schema(person_id):
 
     con.close()
     return persoon, rijen
+
+def haal_schema_print(zonder=None, alleen=None):
+    """Slots voor een afdruk: alles, of zonder één soort dag, of alleen één soort."""
+    con = verbind()
+    slots = con.execute("""
+        SELECT s.id, s.dag, s.start, s.titel, COALESCE(d.soort, 'kamp') AS soort
+        FROM slots s LEFT JOIN dagen d ON d.naam = s.dag
+        WHERE (? IS NULL OR COALESCE(d.soort, 'kamp') != ?)
+          AND (? IS NULL OR COALESCE(d.soort, 'kamp') = ?)
+        ORDER BY s.volgorde
+    """, (zonder, zonder, alleen, alleen)).fetchall()
+    personen = con.execute("SELECT id, naam FROM persons ORDER BY id").fetchall()
+    cellen = {(r["slot_id"], r["person_id"]): r["role_id"]
+              for r in con.execute("SELECT slot_id, person_id, role_id FROM assignments")}
+    con.close()
+    return slots, personen, cellen
