@@ -48,6 +48,8 @@ UPLOAD_MAP = os.environ.get("KAMPPLANNER_UPLOADS") or os.path.join(app.root_path
 TOEGESTAAN = {"pdf", "png", "jpg", "jpeg", "docx"}
 STATUSSEN = {"", "ja", "nee", "misschien"}
 
+INVOER_GESLOTEN = True
+
 LEIDINGROLLEN = [
     ("BL", "Beverleiding"),
     ("KL", "Kabouterleiding"),
@@ -194,8 +196,17 @@ def verwerk_invoer(person_id, terug_url, admin_modus):
         abort(404)
 
     if request.method == "POST":
+            
+        if INVOER_GESLOTEN and not admin_modus:
+            flash(
+                        "De beschikbaarheid kan niet meer worden gewijzigd. Neem contact op met de kampleiding als er iets verandert.",
+                        "warning"
+            )
+            return redirect(terug_url)
+        
         bestand = request.files.get("document")
         opslag_naam = None
+
         if bestand and bestand.filename:
             ext = bestand.filename.rsplit(".", 1)[-1].lower() if "." in bestand.filename else ""
             if ext not in TOEGESTAAN:
@@ -203,7 +214,7 @@ def verwerk_invoer(person_id, terug_url, admin_modus):
                       "(pdf, png, jpg, jpeg of docx).", "danger")
                 return redirect(terug_url)
             opslag_naam = f"{uuid.uuid4().hex}.{ext}"
-
+            
         ingevuld = []
         for d in dagdelen:
             status = request.form.get(d["veld"], "")
