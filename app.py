@@ -141,7 +141,7 @@ def overzicht():
 def schema():
     soort = request.args.get("soort")
     if soort not in db.SOORTEN:
-        soort = None
+        soort = "kamp"
     slots, personen, cellen = db.haal_schema(soort)
     return render_template("schema.html", slots=slots, personen=personen, cellen=cellen,
                            soort=soort, soorten=db.haal_soorten_met_slots(),

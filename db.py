@@ -1663,6 +1663,8 @@ def haal_mijn_hele_schema(person_id):
                       AND a.role_id NOT IN ('#', '?')
                     LIMIT 1) AS code
             FROM slots s
+            LEFT JOIN dagen d ON d.naam = s.dag
+            WHERE COALESCE(d.soort, 'kamp') != 'voorbereiding'
         ) t
         LEFT JOIN roles r ON r.code = t.code
         LEFT JOIN organisatie_slots os ON os.slot_id = t.id

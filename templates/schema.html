@@ -30,9 +30,11 @@
 <ul class="nav nav-pills mb-3">
   <li class="nav-item"><a class="nav-link {% if not soort %}active{% endif %}" href="/schema">Alles</a></li>
   {% for s in soorten %}
+    {% if s != "voorbereiding" %}
     <li class="nav-item">
       <a class="nav-link {% if soort == s %}active{% endif %}" href="/schema?soort={{ s }}">{{ soortnamen[s] }}</a>
     </li>
+  {% endif %}
   {% endfor %}
 </ul>
 {% endif %}
