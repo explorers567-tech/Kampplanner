@@ -860,15 +860,17 @@ def haal_slot_planning(slot_id):
                (SELECT group_concat(sp.naam, ', ')
                   FROM persoon_speltak ps JOIN speltakken sp ON sp.id = ps.speltak_id
                  WHERE ps.person_id = p.id) AS speltak,
-               (SELECT a.role_id FROM assignments a
+                (SELECT a.role_id FROM assignments a
                  WHERE a.slot_id = ? AND a.person_id = p.id LIMIT 1) AS code,
-               (SELECT a.bron FROM assignments a
+                (SELECT a.bron FROM assignments a
                  WHERE a.slot_id = ? AND a.person_id = p.id LIMIT 1) AS bron,
-               (SELECT v.status FROM aanwezigheid v
+                (SELECT a.vast FROM assignments a
+                 WHERE a.slot_id = ? AND a.person_id = p.id LIMIT 1) AS vast,
+                (SELECT v.status FROM aanwezigheid v
                  WHERE v.person_id = p.id AND v.dag = ? AND v.dagdeel = ?) AS status
         FROM persons p
         ORDER BY p.naam
-    """, (slot_id, slot_id, slot["dag"], dd)).fetchall()
+    """, (slot_id, slot_id, slot_id, slot["dag"], dd)).fetchall()
     con.close()
     return slot, rijen
 

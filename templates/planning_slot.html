@@ -11,7 +11,7 @@
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
-                <tr><th>Persoon</th><th>Speltak</th><th>Aanwezig dit dagdeel</th><th>Taak</th></tr>      </thead>
+                <tr><th>Persoon</th><th>Speltak</th><th>Aanwezig dit dagdeel</th><th>Taak</th><th>🔒 Vast</th></tr>      </thead>
       <tbody>
         {% for r in rijen %}
           {% set bezet = r["code"] and r["code"] not in ["#", "?"] %}
@@ -34,6 +34,11 @@
                   </option>
                 {% endfor %}
               </select>
+            </td>
+            <td class="text-center">
+            <input type="checkbox"
+            name="vast_{{ r['id'] }}"
+            {% if r["vast"] %}checked{% endif %}>
             </td>
             <td>{{ r["speltak"] or "—" }}</td>
           </tr>
