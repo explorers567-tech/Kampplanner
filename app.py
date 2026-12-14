@@ -424,10 +424,11 @@ def admin_planning_slot(slot_id):
         keuzes = []
         for r in rijen:
             code = request.form.get(f"p_{r['id']}", "")
+
             vast = 1 if request.form.get(f"vast_{r['id']}") else 0
 
             if code == "" or code in opties:
-                keuzes.append((r["id"], code))
+                keuzes.append((r["id"], code, vast))
         
         db.sla_planning_op(slot_id, keuzes)
         flash("Planning opgeslagen.", "success")
