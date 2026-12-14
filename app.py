@@ -28,6 +28,7 @@ try:
     db.migreer_7()
     db.migreer_8()
     db.migreer_9()
+    db.migreer_10()
 except Exception as fout:
     print("Migratie mislukt:", fout)
 

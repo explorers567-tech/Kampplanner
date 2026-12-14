@@ -1487,6 +1487,20 @@ def migreer_9():
     finally:
         con.close()
 
+def migreer_10():
+    con = verbind()
+    try:
+        kolommen = [k[1] for k in con.execute("PRAGMA table_info(assignments)")]
+
+        if "vast" not in kolommen:
+            con.execute(
+                "ALTER TABLE assignments ADD COLUMN vast INTEGER NOT NULL DEFAULT 0"
+            )
+
+        con.commit()
+    finally:
+        con.close()
+        
 # ---------- subcommissies ----------
 
 def naam_van_activiteit(org_id):
