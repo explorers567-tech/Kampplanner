@@ -880,13 +880,13 @@ def sla_planning_op(slot_id, keuzes):
     Wat hier wordt opgeslagen telt als handmatig (bron NULL)."""
     con = verbind()
     try:
-        for person_id, code in keuzes:
+        for person_id, code, vast in keuzes:
             con.execute("DELETE FROM assignments WHERE slot_id = ? AND person_id = ?",
                         (slot_id, person_id))
             if code:
                 con.execute(
-                    "INSERT INTO assignments (slot_id, person_id, role_id) VALUES (?, ?, ?)",
-                    (slot_id, person_id, code))
+                    "INSERT INTO assignments (slot_id, person_id, role_id, vast) VALUES (?, ?, ?, ?)",
+                    (slot_id, person_id, code, vast))
         con.commit()
     except Exception:
         con.rollback()
