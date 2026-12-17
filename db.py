@@ -1711,3 +1711,43 @@ def haal_schema_print(zonder=None, alleen=None):
               for r in con.execute("SELECT slot_id, person_id, role_id FROM assignments")}
     con.close()
     return slots, personen, cellen
+
+def migreer_aspirant():
+    """Voegt de keuze 'Aspirant-leiding' toe bij de functies (geen speltak, geen slaapregels)."""
+    con = verbind()
+    try:
+        con.execute("""INSERT OR IGNORE INTO speltakken (naam, min_leiding, is_speltak, volgorde)
+                       VALUES ('Aspirant-leiding', 0, 0, 11)""")
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+def haal_cel_kleuren(slots, personen, cellen):
+    """Per (slot_id, person_id) welke kleur een cel krijgt: 'afwezig', 'misschien' of 'jeugd'.
+    Geeft ook de verzameling aspirant-leiding terug. Cellen zonder kleur staan er niet in."""
+    con = verbind()
+    status = {(r["person_id"], r["dag"], r["dagdeel"]): r["status"]
+              for r in con.execute("SELECT person_id, dag, dagdeel, status FROM aanwezigheid")}
+    aspiranten = {r["person_id"] for r in con.execute("""
+        SELECT ps.person_id FROM persoon_speltak ps
+        JOIN speltakken sp ON sp.id = ps.speltak_id
+        WHERE sp.naam = 'Aspirant-leiding'""")}
+    con.close()
+
+    kleuren = {}
+    for s in slots:
+        dd = dagdeel_van(s["start"])
+        for p in personen:
+            code = cellen.get((s["id"], p["id"]), "")
+            st = status.get((p["id"], s["dag"], dd))
+            if code == "#" or st == "nee":
+                kleuren[(s["id"], p["id"])] = "afwezig"
+            elif st == "misschien":
+                kleuren[(s["id"], p["id"])] = "misschien"
+            elif p["id"] in aspiranten and code in ("", "?"):
+                kleuren[(s["id"], p["id"])] = "jeugd"
+    return kleuren, aspiranten

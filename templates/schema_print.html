@@ -20,6 +20,9 @@
     td.tijd { white-space: nowrap; font-weight: 700; width: 12mm; text-align: left; }
     td.act { text-align: left; width: 60mm; }
     th.persoon { height: 30mm; vertical-align: bottom; padding: 2px 1px; }
+    td.afwezig { background: #f8d7da; }
+    td.misschien { background: #ffe0b3; }
+    td.jeugd { background: #dbeafe; }
     .vtekst { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 10px; }
     tr.dag td { background: #1f6f3d; color: #fff; font-weight: 700; text-align: left; font-size: 12px; }
     .legenda { margin-top: 10px; font-size: 10px; columns: 4; }
@@ -49,12 +52,16 @@
     {% if alleen %}{{ soortnamen[alleen] }}{% elif zonder %}Zonder {{ soortnamen[zonder]|lower }}{% else %}Alle dagen{% endif %}
     · afgedrukt op {{ datum }}
   </div>
-
+  <div class="sub">
+    <span style="background:#f8d7da; padding:0 6px">afwezig</span>
+    <span style="background:#ffe0b3; padding:0 6px">misschien</span>
+    {% if aspiranten %}<span style="background:#dbeafe; padding:0 6px">jeugdlid</span> (A) = aspirant-leiding, alleen leiding bij de taken met een pictogram{% endif %}
+  </div>
   <table>
     <thead>
       <tr>
         <th>Tijd</th><th>Activiteit</th>
-        {% for p in personen %}<th class="persoon"><span class="vtekst">{{ p["naam"] }}</span></th>{% endfor %}
+        {% for p in personen %}<th class="persoon"><span class="vtekst">{{ p["naam"] }}{% if p["id"] in aspiranten %} (A){% endif %}</span></th>{% endfor %}
       </tr>
     </thead>
     <tbody>
@@ -68,8 +75,8 @@
           <td class="tijd">{{ s["start"] }}</td>
           <td class="act">{{ s["titel"]|trim }}</td>
           {% for p in personen %}
-            <td>{{ rol(cellen.get((s["id"], p["id"]), "")) }}</td>
-          {% endfor %}
+            {% set k = kleuren.get((s["id"], p["id"]), "") %}
+            <td class="{{ k }}">{{ rol(cellen.get((s["id"], p["id"]), "")) }}</td>          {% endfor %}
         </tr>
       {% endfor %}
     </tbody>

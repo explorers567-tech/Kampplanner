@@ -17,6 +17,9 @@
   .schema .tijd { font-weight: 700; margin-right: .3rem; }
   .schema .dag td { background: #1f6f3d; color: #fff; font-weight: bold; text-align: left; }
   .dag-label { position: sticky; left: .5rem; }
+  .schema td.afwezig { background: #f8d7da; }
+  .schema td.misschien { background: #ffe0b3; }
+  .schema td.jeugd { background: #dbeafe; }
   @media (max-width: 767.98px) {
     .schema .vtekst { writing-mode: vertical-rl; transform: rotate(180deg);
                       display: inline-block; max-height: 8rem; }
@@ -44,7 +47,7 @@
     <thead>
       <tr>
         <th class="vast">Tijd en activiteit</th>
-        {% for p in personen %}<th class="persoon"><span class="vtekst">{{ p["naam"] }}</span></th>{% endfor %}
+        {% for p in personen %}<th class="persoon"><span class="vtekst">{{ p["naam"] }}{% if p["id"] in aspiranten %} (A){% endif %}</span></th>{% endfor %}
       </tr>
     </thead>
     <tbody>
@@ -57,13 +60,22 @@
         <tr>
           <td class="vast"><span class="tijd">{{ s["start"] }}</span>{{ s["titel"]|trim }}</td>
           {% for p in personen %}
-            <td>{{ rol(cellen.get((s["id"], p["id"]), "")) }}</td>
+            <td>            {% set k = kleuren.get((s["id"], p["id"]), "") %}
+            <td class="{{ k }}"{% if k %} title="{{ {'afwezig': 'Afwezig', 'misschien': 'Misschien aanwezig', 'jeugd': 'Jeugdlid'}[k] }}"{% endif %}>{{ rol(cellen.get((s["id"], p["id"]), "")) }}</td></td>
           {% endfor %}
         </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
+<p class="small mt-2">
+  <span class="px-2" style="background:#f8d7da">afwezig</span>
+  <span class="px-2" style="background:#ffe0b3">misschien</span>
+  {% if aspiranten %}
+    <span class="px-2" style="background:#dbeafe">jeugdlid</span>
+    <span>(A) = aspirant-leiding: jeugdlid, draait alleen de taken met een pictogram als leiding mee.</span>
+  {% endif %}
+</p>
 
 {% include "_legenda.html" %}
 {% endblock %}

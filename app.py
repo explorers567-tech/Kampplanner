@@ -29,6 +29,7 @@ try:
     db.migreer_8()
     db.migreer_9()
     db.migreer_10()
+    db.migreer_aspirant()
 except Exception as fout:
     print("Migratie mislukt:", fout)
 
@@ -143,8 +144,9 @@ def schema():
     if soort not in db.SOORTEN:
         soort = "kamp"
     slots, personen, cellen = db.haal_schema(soort)
+    kleuren, aspiranten = db.haal_cel_kleuren(slots, personen, cellen)
     return render_template("schema.html", slots=slots, personen=personen, cellen=cellen,
-                           soort=soort, soorten=db.haal_soorten_met_slots(),
+                           soort=soort, soorten=db.haal_soorten_met_slots(), kleuren=kleuren, aspiranten=aspiranten,
                            soortnamen=db.SOORTEN)
 
 
@@ -1014,6 +1016,7 @@ def schema_print():
         alleen = None
     zonder = None if (request.args.get("alles") or alleen) else "voorbereiding"
     slots, personen, cellen = db.haal_schema_print(zonder, alleen)
+    kleuren, aspiranten = db.haal_cel_kleuren(slots, personen, cellen)
 
     slot_ids = {s["id"] for s in slots}
     cellen = {k: c for k, c in cellen.items() if k[0] in slot_ids and c not in ("#", "?")}
@@ -1025,7 +1028,7 @@ def schema_print():
 
     return render_template("schema_print.html", slots=slots, personen=personen, cellen=cellen,
                            gebruikt=gebruikt, zonder=zonder, alleen=alleen,
-                           soortnamen=db.SOORTEN, compact=compact,
+                           soortnamen=db.SOORTEN, compact=compact, kleuren=kleuren, aspiranten=aspiranten,
                            datum=time.strftime("%d-%m-%Y"))
 
 if __name__ == "__main__":
