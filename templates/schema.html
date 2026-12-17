@@ -60,8 +60,18 @@
         <tr>
           <td class="vast"><span class="tijd">{{ s["start"] }}</span>{{ s["titel"]|trim }}</td>
           {% for p in personen %}
-            <td>            {% set k = kleuren.get((s["id"], p["id"]), "") %}
-            <td class="{{ k }}"{% if k %} title="{{ {'afwezig': 'Afwezig', 'misschien': 'Misschien aanwezig', 'jeugd': 'Jeugdlid'}[k] }}"{% endif %}>{{ rol(cellen.get((s["id"], p["id"]), "")) }}</td></td>
+             {% set k = kleuren.get((s["id"], p["id"]), "") %}
+            
+             <td class="{{ k }}"
+             {% if k %}
+             title="{{ {
+                'afwezig': 'Afwezig', 
+                'misschien': 'Misschien aanwezig', 
+                'jeugd': 'Jeugdlid'
+              }[k] }}"
+              {% endif %}>
+              {{ rol(cellen.get((s["id"], p["id"]), "")) }}
+            </td>
           {% endfor %}
         </tr>
       {% endfor %}
