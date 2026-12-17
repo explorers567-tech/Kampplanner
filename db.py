@@ -62,11 +62,22 @@ def haal_dagen_keuze():
     dagen = [
         r["dag"]
         for r in con.execute("""
-            SELECT DISTINCT dag
-            FROM slots
-            ORDER BY volgorde
+            SELECT DISTINCT s.dag
+            FROM slots s
+            LEFT JOIN dagen d ON d.naam = s.dag
+            WHERE COALESCE(d.soort, 'kamp') = 'kamp'
+            ORDER BY s.volgorde
         """)
     ]
+
+    # dagen = [
+    #     r["dag"]
+    #     for r in con.execute("""
+    #         SELECT DISTINCT dag
+    #         FROM slots
+    #         ORDER BY volgorde
+    #     """)
+    # ]
 
     con.close()
     return dagen
